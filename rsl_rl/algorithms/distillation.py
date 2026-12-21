@@ -67,6 +67,8 @@ class Distillation:
         # rollout only). Since the labels are teacher actions (independent of the
         # student policy), old samples remain valid, and reusing them greatly
         # improves sample efficiency when the environment count is small.
+        if replay_buffer_size and policy.is_recurrent:
+            raise ValueError("Step replay breaks recurrent sequences. Set replay_buffer_size=0.")
         self.replay_buffer_size = replay_buffer_size
         self.replay_steps: list[tuple[TensorDict, torch.Tensor]] = []
 
@@ -148,10 +150,9 @@ class Distillation:
         for epoch in range(self.num_learning_epochs):
             self.policy.reset(hidden_states=self.last_hidden_states)
             self.policy.detach_hidden_states()
-            # shuffle the step batches every epoch (online DAgger without buffer
-            # also benefits: it breaks the temporal correlation of the rollout)
-            order = torch.randperm(len(train_steps), device="cpu")
-            for idx in order.tolist():
+            # Recurrent students must see contiguous steps and reset at episode boundaries.
+            order = range(n_steps) if self.policy.is_recurrent else torch.randperm(len(train_steps), device="cpu").tolist()
+            for idx in order:
                 obs, privileged_actions = train_steps[idx]
                 # Inference of the student for gradient computation
                 actions = self.policy.act_inference(obs)
@@ -175,6 +176,11 @@ class Distillation:
                     self.optimizer.step()
                     self.policy.detach_hidden_states()
                     loss = 0
+
+                if self.policy.is_recurrent:
+                    dones = self.storage.dones[idx].view(-1)
+                    self.policy.reset(dones)
+                    self.policy.detach_hidden_states(dones)
 
         mean_behavior_loss /= cnt
         self.storage.clear()
