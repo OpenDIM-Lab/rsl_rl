@@ -4,15 +4,12 @@
 
 Tested with Python 3.12, Isaac Sim 6.2, OpenDIM-Lab IsaacLab 3.0
 (`release/3.0.0-tactillab`, `493d8d9`), PyTorch 2.11.0+cu130 and cuDNN 9.19.
-Keep Lab's bundled RSL-RL 5.5.1 installed. The training script loads this
-custom checkout in a fresh Python process. Run from `tactile-lab-dev`
-(`5285a46`) with the Lab environment active and the task dependencies installed.
+Keep Lab's bundled RSL-RL 5.5.1 installed. Activate the Lab environment
+and run this check from the root of the custom checkout in a fresh Python process.
 
 ```bash
-export TACTILE_RSL_RL_ROOT=/path/to/rsl_rl
-export TACTILE_LAB_ASSETS_ROOT=/path/to/tactile-lab-assets
+export TACTILE_RSL_RL_ROOT="$PWD"
 python "$TACTILE_RSL_RL_ROOT/scripts/check_lab3.py"
-python scripts/rsl_rl/train.py --task Obj-Push-Tactile-v0 --num_envs 4 --max_iterations 1 --headless --enable_cameras
 ```
 
 The check imports the custom runners and Lab wrappers and runs a small CUDA
